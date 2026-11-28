@@ -2,6 +2,9 @@ package com.tapan.eventticketingengine.common.exception;
 
 import com.tapan.eventticketingengine.auth.exception.EmailAlreadyRegisteredException;
 
+import com.tapan.eventticketingengine.booking.exception.BookingExpiredException;
+import com.tapan.eventticketingengine.booking.exception.BookingNotFoundException;
+import com.tapan.eventticketingengine.booking.exception.BookingNotHeldException;
 import com.tapan.eventticketingengine.booking.exception.IdempotencyKeyConflictException;
 import com.tapan.eventticketingengine.booking.exception.InsufficientInventoryException;
 import com.tapan.eventticketingengine.event.exception.EventNotDraftException;
@@ -46,6 +49,45 @@ public class GlobalExceptionHandler {
     ) {
         return buildResponse(
                 HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                Map.of()
+        );
+    }
+
+    @ExceptionHandler(BookingNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleBookingNotFound(
+            BookingNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                Map.of()
+        );
+    }
+
+    @ExceptionHandler(BookingNotHeldException.class)
+    public ResponseEntity<ApiErrorResponse> handleBookingNotHeld(
+            BookingNotHeldException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request.getRequestURI(),
+                Map.of()
+        );
+    }
+
+    @ExceptionHandler(BookingExpiredException.class)
+    public ResponseEntity<ApiErrorResponse> handleBookingExpired(
+            BookingExpiredException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
                 exception.getMessage(),
                 request.getRequestURI(),
                 Map.of()

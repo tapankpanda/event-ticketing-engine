@@ -45,4 +45,36 @@ public interface TicketTypeRepository extends JpaRepository<TicketType, Long> {
             @Param("quantity") int quantity,
             @Param("updatedAt") Instant updatedAt
     );
+
+    // Atomically transfer reserved inventory to sold inventory
+    @Modifying(flushAutomatically = true)
+    @Query("""
+        UPDATE TicketType t
+        SET t.reservedQuantity = t.reservedQuantity - :quantity,
+            t.soldQuantity = t.soldQuantity + :quantity,
+            t.updatedAt = :updatedAt
+        WHERE t.id = :ticketTypeId
+          AND t.reservedQuantity >= :quantity
+        """)
+    int confirmInventory(
+            @Param("ticketTypeId") Long ticketTypeId,
+            @Param("quantity") int quantity,
+            @Param("updatedAt") Instant updatedAt
+    );
+
+    // Atomically release reserved inventory back to available inventory
+    @Modifying(flushAutomatically = true)
+    @Query("""
+        UPDATE TicketType t
+        SET t.reservedQuantity = t.reservedQuantity - :quantity,
+            t.availableQuantity = t.availableQuantity + :quantity,
+            t.updatedAt = :updatedAt
+        WHERE t.id = :ticketTypeId
+          AND t.reservedQuantity >= :quantity
+        """)
+    int releaseInventory(
+            @Param("ticketTypeId") Long ticketTypeId,
+            @Param("quantity") int quantity,
+            @Param("updatedAt") Instant updatedAt
+    );
 }
