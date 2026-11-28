@@ -151,10 +151,22 @@ public class Booking extends BaseAuditableEntity {
         this.status = BookingStatus.CANCELLED;
     }
 
-    // Marks a HELD booking as EXPIRED
-    public void expire() {
+    // Marks a HELD booking as EXPIRED only after its hold deadline
+    public void expire(Instant currentTime) {
 
         ensureHeld();
+
+        Instant expiryTime = Objects.requireNonNull(
+                currentTime,
+                "Current time must not be null"
+        );
+
+        if (expiryTime.isBefore(expiresAt)) {
+            throw new IllegalStateException(
+                    "Booking hold has not expired"
+            );
+        }
+
         this.status = BookingStatus.EXPIRED;
     }
 
