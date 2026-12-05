@@ -3,7 +3,9 @@ package com.tapan.eventticketingengine.ticket.repository;
 import com.tapan.eventticketingengine.event.enums.EventStatus;
 import com.tapan.eventticketingengine.ticket.entity.TicketType;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -76,5 +78,16 @@ public interface TicketTypeRepository extends JpaRepository<TicketType, Long> {
             @Param("ticketTypeId") Long ticketTypeId,
             @Param("quantity") int quantity,
             @Param("updatedAt") Instant updatedAt
+    );
+
+    // Acquire the inventory row lock before creating booking records
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT t
+        FROM TicketType t
+        WHERE t.id = :ticketTypeId
+        """)
+    Optional<TicketType> lockById(
+            @Param("ticketTypeId") Long ticketTypeId
     );
 }

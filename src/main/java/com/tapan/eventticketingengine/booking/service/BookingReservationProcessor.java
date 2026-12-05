@@ -81,6 +81,12 @@ public class BookingReservationProcessor {
                         new TicketTypeNotFoundException(ticketTypeId)
                 );
 
+        // Lock inventory before inserting booking and idempotency records
+        ticketType = ticketTypeRepository.lockById(ticketTypeId)
+                .orElseThrow(() ->
+                        new TicketTypeNotFoundException(ticketTypeId)
+                );
+
         // Calculate the hold deadline using the injected UTC Clock
         Instant now = clock.instant();
         Instant expiresAt = now.plus(holdDuration);

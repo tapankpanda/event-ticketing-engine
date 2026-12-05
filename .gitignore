@@ -39,7 +39,7 @@ build/
 
 # Local application configuration
 application-dev.properties
-
+src/test/resources/application-test.properties
 # Logs
 *.log
 
