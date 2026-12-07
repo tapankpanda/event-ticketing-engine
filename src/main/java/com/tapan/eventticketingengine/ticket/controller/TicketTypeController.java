@@ -4,6 +4,9 @@ import com.tapan.eventticketingengine.ticket.dto.CreateTicketTypeRequest;
 import com.tapan.eventticketingengine.ticket.dto.TicketTypeAvailabilityResponse;
 import com.tapan.eventticketingengine.ticket.dto.TicketTypeResponse;
 import com.tapan.eventticketingengine.ticket.service.TicketTypeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +25,17 @@ public class TicketTypeController {
         this.ticketTypeService = ticketTypeService;
     }
 
+    @Operation(
+            summary = "Create a ticket type",
+            description = "Creates a ticket type and initializes its inventory for the specified event. Requires the ORGANIZER role.",
+            security = @SecurityRequirement(name = "bearerAuth"),
+            responses = {
+                    @ApiResponse(
+                            responseCode = "201",
+                            description = "Ticket type created successfully"
+                    )
+            }
+    )
     @PostMapping("/organizer/events/{eventId}/ticket-types")
     public ResponseEntity<TicketTypeResponse> createTicketType(
             @PathVariable Long eventId,

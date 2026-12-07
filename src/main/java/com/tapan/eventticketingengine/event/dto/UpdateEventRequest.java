@@ -1,5 +1,6 @@
 package com.tapan.eventticketingengine.event.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -42,6 +43,7 @@ public record UpdateEventRequest(
     }
 
     @AssertTrue(message = "Event end time must be later than event start time")
+    @Schema(hidden = true)
     public boolean isEndAtAfterStartAt() {
         return startAt == null
                 || endAt == null

@@ -4,6 +4,9 @@ import com.tapan.eventticketingengine.event.dto.CreateEventRequest;
 import com.tapan.eventticketingengine.event.dto.EventResponse;
 import com.tapan.eventticketingengine.event.dto.UpdateEventRequest;
 import com.tapan.eventticketingengine.event.service.EventService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +25,17 @@ public class EventController {
         this.eventService = eventService;
     }
 
+    @Operation(
+            summary = "Create an event",
+            description = "Creates a draft event for the authenticated organizer. Requires the ORGANIZER role.",
+            security = @SecurityRequirement(name = "bearerAuth"),
+            responses = {
+                    @ApiResponse(
+                            responseCode = "201",
+                            description = "Event created successfully"
+                    )
+            }
+    )
     @PostMapping("/organizer/events")
     public ResponseEntity<EventResponse> createEvent(
             @Valid @RequestBody CreateEventRequest request,
@@ -37,6 +51,11 @@ public class EventController {
                 .body(response);
     }
 
+    @Operation(
+            summary = "Update an event",
+            description = "Updates an organizer-owned draft event. Requires the ORGANIZER role.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
     @PutMapping("/organizer/events/{eventId}")
     public ResponseEntity<EventResponse> updateEvent(
             @PathVariable Long eventId,
@@ -52,6 +71,11 @@ public class EventController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(
+            summary = "Publish an event",
+            description = "Publishes an organizer-owned draft event. Requires the ORGANIZER role.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
     @PostMapping("/organizer/events/{eventId}/publish")
     public ResponseEntity<EventResponse> publishEvent(
             @PathVariable Long eventId,

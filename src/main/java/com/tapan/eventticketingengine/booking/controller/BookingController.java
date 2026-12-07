@@ -6,6 +6,11 @@ import com.tapan.eventticketingengine.booking.service.BookingService;
 import com.tapan.eventticketingengine.user.entity.User;
 import com.tapan.eventticketingengine.user.repository.UserRepository;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 
 import org.springframework.data.domain.Page;
@@ -18,6 +23,7 @@ import java.net.URI;
 
 @RestController
 @RequestMapping("/api/v1/bookings")
+@SecurityRequirement(name = "bearerAuth")
 public class BookingController {
 
     private final BookingService bookingService;
@@ -31,10 +37,30 @@ public class BookingController {
         this.userRepository = userRepository;
     }
 
+    @Operation(
+            summary = "Reserve tickets",
+            description = """
+                Creates a time-limited booking hold for the authenticated customer.
+                Requires an Idempotency-Key header to prevent duplicate reservations
+                when requests are retried.
+                """,
+            responses = {
+                    @ApiResponse(
+                            responseCode = "201",
+                            description = "Booking successfully created"
+                    )
+            }
+    )
     @PostMapping
     public ResponseEntity<BookingResponse> reserveBooking(
 
             @Valid @RequestBody CreateBookingRequest request,
+            @Parameter(
+                    name = "Idempotency-Key",
+                    in = ParameterIn.HEADER,
+                    required = true,
+                    description = "Unique key required for booking reservations. Reusing the same key and payload safely returns the existing booking."
+            )
             @RequestHeader(
                     name = "Idempotency-Key",
                     required = false

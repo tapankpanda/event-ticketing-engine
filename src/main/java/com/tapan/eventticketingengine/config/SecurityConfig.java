@@ -80,6 +80,15 @@ public class SecurityConfig {
                                 "/api/v1/bookings/**"
                         ).hasRole("CUSTOMER")
 
+                        // Public Swagger UI and OpenAPI documentation
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**"
+                        ).permitAll()
+
                         // All remaining endpoints require authentication
                         .anyRequest().authenticated()
                 )
