@@ -112,6 +112,18 @@
 
 	<build>
 		<plugins>
+			<!-- Exclude local development secrets from the packaged JAR -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<configuration>
+					<excludes>
+						<exclude>application-dev.properties</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
+
+			<!-- Build the executable Spring Boot JAR -->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
