@@ -3,13 +3,17 @@ package com.tapan.eventticketingengine.booking.controller;
 import com.tapan.eventticketingengine.booking.dto.BookingResponse;
 import com.tapan.eventticketingengine.booking.dto.CreateBookingRequest;
 import com.tapan.eventticketingengine.booking.service.BookingService;
+import com.tapan.eventticketingengine.common.exception.ApiErrorResponse;
 import com.tapan.eventticketingengine.user.entity.User;
 import com.tapan.eventticketingengine.user.repository.UserRepository;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 
@@ -51,6 +55,38 @@ public class BookingController {
                     )
             }
     )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid request, validation failure, or missing Idempotency-Key",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not have the CUSTOMER role",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Event or ticket type not found",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Insufficient inventory or Idempotency-Key conflict",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Unexpected server error",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
     @PostMapping
     public ResponseEntity<BookingResponse> reserveBooking(
 
@@ -89,6 +125,42 @@ public class BookingController {
                 .body(response);
     }
 
+    @Operation(
+            summary = "Retrieve a booking",
+            description = """
+                Retrieves a booking belonging to the authenticated customer
+                using its booking ID. Requires the CUSTOMER role.
+                """,
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Booking retrieved successfully",
+                            useReturnTypeSchema = true
+                    )
+            }
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not have the CUSTOMER role",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Booking not found for the authenticated customer",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Unexpected server error",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
     @GetMapping("/{bookingId}")
     public ResponseEntity<BookingResponse> getBooking(
             @PathVariable Long bookingId,
@@ -105,6 +177,45 @@ public class BookingController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(
+            summary = "Retrieve customer bookings",
+            description = """
+                Retrieves the authenticated customer's booking history
+                in paginated form. The default page index is 0 and the
+                default page size is 20. Requires the CUSTOMER role.
+                """,
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Customer bookings retrieved successfully",
+                            useReturnTypeSchema = true
+                    )
+            }
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid pagination parameters",
+                    content = @Content(
+                            schema = @Schema(implementation = ApiErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not have the CUSTOMER role",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Unexpected server error",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
     @GetMapping
     public ResponseEntity<Page<BookingResponse>> getBookings(
             @RequestParam(defaultValue = "0") int page,
@@ -123,6 +234,51 @@ public class BookingController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(
+            summary = "Confirm a booking",
+            description = """
+                Confirms an eligible HELD booking belonging to the
+                authenticated customer. Successful confirmation changes
+                the booking status to CONFIRMED and generates a confirmation
+                reference and confirmation timestamp. Confirmation is
+                simulated; no payment processing is performed.
+                Requires the CUSTOMER role.
+                """,
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Booking confirmed successfully",
+                            useReturnTypeSchema = true
+                    )
+            }
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not have the CUSTOMER role",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Booking not found for the authenticated customer",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Booking has expired or is no longer in the HELD state",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Unexpected server error",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
     @PostMapping("/{bookingId}/confirm")
     public ResponseEntity<BookingResponse> confirmBooking(
             @PathVariable Long bookingId,
@@ -139,6 +295,49 @@ public class BookingController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(
+            summary = "Cancel a booking",
+            description = """
+                Cancels an eligible HELD booking belonging to the
+                authenticated customer and releases its reserved ticket
+                inventory. Bookings that are no longer in the HELD state
+                cannot be cancelled. Requires the CUSTOMER role.
+                """,
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Booking cancelled successfully",
+                            useReturnTypeSchema = true
+                    )
+            }
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not have the CUSTOMER role",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Booking not found for the authenticated customer",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Booking has expired or is no longer in the HELD state",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Unexpected server error",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
     @PostMapping("/{bookingId}/cancel")
     public ResponseEntity<BookingResponse> cancelBooking(
             @PathVariable Long bookingId,

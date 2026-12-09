@@ -89,6 +89,14 @@ public class EventController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(
+            summary = "List published events",
+            description = """
+                Retrieves all events that have been published.
+                Only events with PUBLISHED status are returned.
+                This is a public endpoint and does not require authentication.
+                """
+    )
     @GetMapping("/events")
     public ResponseEntity<List<EventResponse>> getAllPublishedEvents() {
         return ResponseEntity.ok(
@@ -96,6 +104,14 @@ public class EventController {
         );
     }
 
+    @Operation(
+            summary = "Retrieve a published event",
+            description = """
+                Retrieves the details of a published event using its event ID.
+                Draft events are not available through this public endpoint.
+                Authentication is not required.
+                """
+    )
     @GetMapping("/events/{eventId}")
     public ResponseEntity<EventResponse> getPublishedEvent(
             @PathVariable Long eventId

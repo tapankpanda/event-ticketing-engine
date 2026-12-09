@@ -54,6 +54,14 @@ public class TicketTypeController {
                 .body(response);
     }
 
+    @Operation(
+            summary = "List event ticket types",
+            description = """
+                Retrieves the ticket types configured for the specified event.
+                Returns the ticket categories and their inventory information.
+                This is a public endpoint and does not require authentication.
+                """
+    )
     @GetMapping("/events/{eventId}/ticket-types")
     public ResponseEntity<List<TicketTypeResponse>> getTicketTypesByEvent(
             @PathVariable Long eventId
@@ -64,6 +72,14 @@ public class TicketTypeController {
         );
     }
 
+    @Operation(
+            summary = "Retrieve a ticket type",
+            description = """
+                Retrieves the details of a ticket type using its ticket type ID,
+                including its price and inventory quantities.
+                This is a public endpoint and does not require authentication.
+                """
+    )
     @GetMapping("/ticket-types/{ticketTypeId}")
     public ResponseEntity<TicketTypeResponse> getTicketType(
             @PathVariable Long ticketTypeId
@@ -74,6 +90,14 @@ public class TicketTypeController {
         );
     }
 
+    @Operation(
+            summary = "Check ticket availability",
+            description = """
+                Retrieves the total and currently available ticket quantities
+                for the specified ticket type.
+                This is a public endpoint and does not require authentication.
+                """
+    )
     @GetMapping("/ticket-types/{ticketTypeId}/availability")
     public ResponseEntity<TicketTypeAvailabilityResponse> getTicketTypeAvailability(
             @PathVariable Long ticketTypeId
