@@ -1,0 +1,72 @@
+name: Java CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: java-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test (Java 21, MySQL 8.0.46)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mysql:
+        image: mysql:8.0.46
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: event_ticketing_test_db
+          MYSQL_USER: ci_user
+          MYSQL_PASSWORD: ci_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      SPRING_PROFILES_ACTIVE: test
+      TZ: UTC
+      SPRING_DATASOURCE_URL: 'jdbc:mysql://127.0.0.1:3306/event_ticketing_test_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'
+      SPRING_DATASOURCE_USERNAME: ci_user
+      SPRING_DATASOURCE_PASSWORD: ci_password
+      SPRING_JPA_HIBERNATE_DDLAUTO: create-drop
+      BOOKING_RESERVATION_HOLDDURATION: PT10M
+      BOOKING_EXPIRY_SCANINTERVALMS: 3600000
+      APP_JWT_EXPIRATIONMS: 900000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
+
+      - name: Generate temporary JWT secret
+        shell: bash
+        run: |
+          jwt_secret="$(openssl rand -base64 64 | tr -d '\n')"
+          echo "::add-mask::$jwt_secret"
+          echo "APP_JWT_SECRET=$jwt_secret" >> "$GITHUB_ENV"
+
+      - name: Build and run tests
+        run: ./mvnw --batch-mode --no-transfer-progress clean verify
