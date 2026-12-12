@@ -13,18 +13,18 @@
 	<version>0.0.1-SNAPSHOT</version>
 	<name>event-ticketing-engine</name>
 	<description>High-Concurrency Event Ticketing Engine</description>
-	<url/>
-	<licenses>
-		<license/>
-	</licenses>
-	<developers>
-		<developer/>
-	</developers>
+
+	<url>https://github.com/tapankpanda/event-ticketing-engine</url>
+
 	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
+		<connection>
+			scm:git:https://github.com/tapankpanda/event-ticketing-engine.git
+		</connection>
+		<developerConnection>
+			scm:git:ssh://git@github.com/tapankpanda/event-ticketing-engine.git
+		</developerConnection>
+		<url>https://github.com/tapankpanda/event-ticketing-engine</url>
+		<tag>HEAD</tag>
 	</scm>
 	<properties>
 		<java.version>21</java.version>

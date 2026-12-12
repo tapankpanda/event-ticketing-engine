@@ -77,6 +77,9 @@ and automatic expiration of reservation holds.
 - Inventory tracking using total, available, reserved, and sold quantities.
 - Ticket availability queries.
 - Inventory consistency maintained through atomic database updates.
+- Ticket types can only be created for draft events.
+- Published events and their ticket configurations are immutable.
+- Public ticket-type access is restricted to published events.
 
 ### Booking Management
 - Temporary ticket reservation holds.
@@ -124,23 +127,35 @@ a layered backend structure.
 
 ```mermaid
 flowchart TD
-    A["Authenticated customer submits reservation request"] --> B["Validate request and calculate payload hash"]
+    A["Authenticated CUSTOMER submits reservation with Idempotency-Key"] --> B["Validate request and calculate canonical SHA-256 hash"]
     B --> C{"Existing user-scoped idempotency key?"}
 
-    C -->|Yes| D{"Does the payload hash match?"}
+    C -->|Yes| D{"Does the stored hash match?"}
     D -->|Yes| E["Return existing booking"]
     D -->|No| F["Return HTTP 409 Conflict"]
 
-    C -->|No| G["Acquire ticket-type pessimistic write lock"]
-    G --> H["Execute atomic conditional inventory update"]
-    H --> I{"Sufficient inventory?"}
+    C -->|No| G["Begin reservation transaction"]
+    G --> H["Validate published event and matching ticket type"]
+    H --> I["Acquire ticket-type pessimistic write lock"]
+    I --> J["Calculate hold expiration using UTC Clock"]
+    J --> K["Create and flush HELD booking"]
+    K --> L["Create and flush idempotency record"]
+    L --> M{"Idempotency record inserted successfully?"}
 
-    I -->|No| J["Roll back transaction"]
-    J --> K["Return insufficient inventory response"]
+    M -->|No| N["Roll back losing transaction"]
+    N --> O["Retrieve winning idempotency record"]
+    O --> P{"Does the winning hash match?"}
+    P -->|Yes| Q["Return winning booking"]
+    P -->|No| F
 
-    I -->|Yes| L["Persist HELD booking and idempotency record"]
-    L --> M["Commit transaction"]
-    M --> N["Return booking response with expiration deadline"]
+    M -->|Yes| R["Execute atomic conditional inventory update"]
+    R --> S{"Inventory update successful?"}
+
+    S -->|No| T["Roll back transaction"]
+    T --> U["Return insufficient inventory response"]
+
+    S -->|Yes| V["Commit transaction"]
+    V --> W["Return booking response"]
 ```
 
 The diagram illustrates the normal reservation workflow. A unique database constraint on the user-scoped idempotency key also protects against concurrent requests using the same key.
@@ -168,25 +183,41 @@ The diagram illustrates the normal reservation workflow. A unique database const
 
 1. An authenticated customer submits a reservation request with an
    `Idempotency-Key` header.
-2. The system validates the request and calculates a SHA-256 hash of
-   the canonical request payload.
-3. The system checks for an existing idempotency record belonging to
-   the authenticated customer.
+2. The system validates the request and calculates a canonical
+   SHA-256 hash of the request payload.
+3. The system checks for an existing idempotency record belonging
+   to the authenticated customer.
 4. If an existing key is found, the system compares the stored payload
    hash. A matching request returns the existing booking; a different
    payload results in HTTP 409 Conflict.
-5. For a new reservation, the system obtains a pessimistic write lock
-   on the requested ticket type.
-6. An atomic conditional inventory update reserves the requested
-   quantity only when sufficient tickets are available.
-7. The HELD booking and its idempotency record are persisted within
-   the same database transaction.
-8. After a successful transaction commit, the customer receives the
-   booking response, including the hold expiration deadline.
+5. For a new reservation, the system validates that the requested
+   ticket type belongs to the specified published event.
+6. The system obtains a pessimistic write lock on the requested
+   ticket type.
+7. The system calculates the hold expiration time using the injected
+   UTC Clock.
+8. The HELD booking is created and flushed to the database.
+9. The corresponding idempotency record is created and flushed
+   within the same transaction.
+10. An atomic conditional inventory update reserves the requested
+    quantity only when sufficient tickets are available.
+11. If the inventory update fails, the transaction rolls back,
+    including the booking and idempotency record.
+12. After a successful inventory update, the transaction commits
+    and the customer receives the booking response, including
+    the hold expiration deadline.
 
 The unique database constraint on `(user_id, idempotency_key)` protects
-against concurrent requests using the same key. Transaction recovery
-allows the losing request to retrieve and validate the existing record.
+against concurrent requests that pass the initial idempotency lookup
+using the same key. If another request inserts the same key first,
+the losing transaction is rolled back when its idempotency record
+cannot be inserted.
+
+The service then retrieves the winning idempotency record in a
+separate transaction and compares its stored request hash with the
+incoming request hash. If the hashes match, the service returns the
+booking associated with the winning record. Otherwise, it returns
+HTTP 409 Conflict.
 
 ### Database Locking Strategy
 
@@ -342,6 +373,8 @@ Booking reservation requests require an `Idempotency-Key` header.
 - Repeating a request with the same key and identical payload returns the
   existing booking.
 - Reusing the same key with a different payload results in a conflict.
+- The SHA-256 request hash includes the authenticated user's ID,
+  event ID, ticket type ID, and requested quantity.
 
 ## Concurrency and Transaction Testing
 
@@ -357,7 +390,7 @@ rather than relying on an in-memory database.
 A test simulates 100 concurrent customers competing for 10 available
 tickets.
 
-Expected result:
+Verified result:
 
 - 10 reservation requests succeed.
 - 90 requests are rejected because inventory is insufficient.
@@ -369,7 +402,7 @@ Expected result:
 A test submits 20 simultaneous reservation requests using the same
 customer, idempotency key, and request payload.
 
-Expected result:
+Verified result:
 
 - Exactly one booking is created.
 - Exactly one idempotency record is created.
