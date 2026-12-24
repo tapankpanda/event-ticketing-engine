@@ -54,7 +54,7 @@ public class TicketTypeService {
         User organizer = getOrganizer(organizerEmail);
 
         Event event = eventRepository
-                .findByIdAndOrganizer_Id(eventId, organizer.getId())
+                .findByIdAndOrganizer_IdForUpdate(eventId, organizer.getId())
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 
         if (event.getStatus() != EventStatus.DRAFT) {
